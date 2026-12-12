@@ -12,7 +12,7 @@ type Game struct {
 	URL   string `json:"url"`
 	PGN   string `json:"pgn"`
 	White Player `json:"white"`
-	Black Player `json:"black:`
+	Black Player `json:"black"`
 }
 
 type Player struct {
@@ -32,7 +32,7 @@ func getJSON(ctx context.Context, url string, v any) error {
 
 	resp, err := httpClient.Do(req)
 	if err != nil {
-		return fmt.Errorf("chesscom: request failed: %w")
+		return fmt.Errorf("chesscom: request failed: %w", err)
 	}
 	defer resp.Body.Close()
 
@@ -54,7 +54,7 @@ func RecentGames(ctx context.Context, username string) ([]Game, error) {
 		return nil, err
 	}
 
-	if len(archives.Archives) == o {
+	if len(archives.Archives) == 0 {
 		return nil, fmt.Errorf("chesscom: no games found for %s", username)
 	}
 

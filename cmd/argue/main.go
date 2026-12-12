@@ -6,6 +6,7 @@ import (
 	"log"
 
 	"github.com/edwrdq/argue/analysis"
+	"github.com/edwrdq/argue/engine"
 	"github.com/edwrdq/argue/source"
 )
 
@@ -30,4 +31,16 @@ func main() {
 			g.White.Result, g.Black.Result,
 			len(plies), plies[0].Played)
 	}
+	sf, err := engine.NewUCI("stockfish")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer sf.Close()
+
+	ev, err := sf.Analyze(context.Background(),
+		"rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1", 500)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("best: %s  cp: %d  mate: %d\n", ev.BestMove, ev.CP, ev.Mate)
 }

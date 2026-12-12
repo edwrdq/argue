@@ -12,6 +12,6 @@ type Eval struct {
 
 type Engine interface {
 	Name() string
-	Analyse(ctx context.Context, fen string, movetimeMs int) (Eval, error)
+	Analyze(ctx context.Context, fen string, movetimeMs int) (Eval, error)
 	Close() error
 }

@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ type UCIEngine struct {
 
 func NewUCI(path string) (*UCIEngine, error) {
 	cmd := exec.Command(path)
+	cmd.Stderr = os.Stderr
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
 		return nil, err
@@ -70,6 +72,9 @@ func (e *UCIEngine) Analyze(ctx context.Context, fen string, movetimeMs int) (Ev
 		line := e.stdout.Text()
 
 		if strings.HasPrefix(line, "info") {
+			if strings.HasPrefix(line, "info string") && strings.Contains(line, "ERROR") {
+				fmt.Fprintln(os.Stderr, e.name+":", line)
+			}
 			parseScore(line, &ev)
 			continue
 		}
@@ -81,7 +86,11 @@ func (e *UCIEngine) Analyze(ctx context.Context, fen string, movetimeMs int) (Ev
 			return ev, nil
 		}
 	}
-	return Eval{}, fmt.Errorf("engine %s: closed during analysis", e.name)
+	if err := e.stdout.Err(); err != nil {
+		return Eval{}, fmt.Errorf("engine %s: reading output: %w", e.name, err)
+	}
+	waitErr := e.cmd.Wait()
+	return Eval{}, fmt.Errorf("engine %s: closed during analysis (%v)", e.name, waitErr)
 }
 
 func parseScore(line string, ev *Eval) {

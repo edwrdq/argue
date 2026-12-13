@@ -42,7 +42,7 @@ var rootCmd = &cobra.Command{
 		username := args[0]
 		ctx := context.Background()
 
-		games, err := source.RecentGames(ctx, username)
+		games, err := source.RecentGames(ctx, username, 1)
 		if err != nil {
 			return err
 		}

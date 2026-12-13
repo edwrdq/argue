@@ -5,14 +5,55 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
 )
 
 type Game struct {
-	URL   string `json:"url"`
-	PGN   string `json:"pgn"`
-	White Player `json:"white"`
-	Black Player `json:"black"`
+	URL       string `json:"url"`
+	PGN       string `json:"pgn"`
+	TimeClass string `json:"time_class"`
+	Rules     string `json:"rules"`
+	ECO       string `json:"eco"`
+	White     Player `json:"white"`
+	Black     Player `json:"black"`
+}
+
+func (g Game) Opening() string {
+	if g.ECO == "" {
+		return "Unknown"
+	}
+	name := g.ECO[strings.LastIndex(g.ECO, "/")+1:]
+	if i := strings.IndexAny(name, "0123456789"); i > 0 {
+		name = name[:i]
+	}
+	return strings.TrimSpace(strings.ReplaceAll(name, "-", " "))
+}
+
+func (g Game) Family() string {
+	words := strings.Fields(g.Opening())
+	for i, w := range words {
+		switch w {
+		case "Opening", "Defense", "Game", "Gambit", "Attack", "System":
+			return strings.Join(words[:i+1], " ")
+		}
+	}
+	return g.Opening()
+}
+
+func (g Game) Outcome(username string) string {
+	me := g.Black
+	if strings.EqualFold(g.White.Username, username) {
+		me = g.White
+	}
+	switch me.Result {
+	case "win":
+		return "W"
+	case "agreed", "repetition", "stalemate", "insufficient", "50move", "timevsinssuficient":
+		return "D"
+	default:
+		return "L"
+	}
 }
 
 type Player struct {
@@ -45,7 +86,7 @@ func getJSON(ctx context.Context, url string, v any) error {
 	return json.NewDecoder(resp.Body).Decode(v)
 }
 
-func RecentGames(ctx context.Context, username string) ([]Game, error) {
+func RecentGames(ctx context.Context, username string, months int) ([]Game, error) {
 	var archives struct {
 		Archives []string `json:"archives"`
 	}
@@ -58,14 +99,16 @@ func RecentGames(ctx context.Context, username string) ([]Game, error) {
 		return nil, fmt.Errorf("chesscom: no games found for %s", username)
 	}
 
-	latest := archives.Archives[len(archives.Archives)-1]
-
-	var month struct {
-		Games []Game `json:"games"`
+	start := max(0, len(archives.Archives)-months)
+	var games []Game
+	for _, archiveURL := range archives.Archives[start:] {
+		var month struct {
+			Games []Game `json:"games"`
+		}
+		if err := getJSON(ctx, archiveURL, &month); err != nil {
+			return nil, err
+		}
+		games = append(games, month.Games...)
 	}
-	if err := getJSON(ctx, latest, &month); err != nil {
-		return nil, err
-	}
-
-	return month.Games, nil
+	return games, nil
 }

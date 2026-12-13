@@ -10,6 +10,7 @@ import (
 	"github.com/edwrdq/argue/analysis"
 	"github.com/edwrdq/argue/engine"
 	"github.com/edwrdq/argue/source"
+	"github.com/edwrdq/argue/tui"
 	"github.com/spf13/cobra"
 )
 
@@ -28,6 +29,7 @@ var (
 	flagEngines []string
 	flagGame    int
 	flagTime    int
+	flagTUI     bool
 )
 
 var rootCmd = &cobra.Command{
@@ -72,6 +74,9 @@ var rootCmd = &cobra.Command{
 		fmt.Printf("\nthe council (%d engines) is reviewing %s vs %s...\n",
 			len(engines), g.White.Username, g.Black.Username)
 		rulings, err := analysis.Council(ctx, engines, plies, white, flagTime)
+		if flagTUI {
+			return tui.Run(plies, rulings, white)
+		}
 		if err != nil {
 			return err
 		}
@@ -123,6 +128,7 @@ var rootCmd = &cobra.Command{
 }
 
 func init() {
+	rootCmd.Flags().BoolVar(&flagTUI, "tui", false, "interactive mode: step through the game")
 	rootCmd.Flags().StringArrayVarP(&flagEngines, "engine", "e", []string{"stockfish"}, "engine as name=path (repeatable)")
 	rootCmd.Flags().IntVarP(&flagGame, "game", "g", 1, "which game: 1 = most recent")
 	rootCmd.Flags().IntVarP(&flagTime, "time", "t", 300, "ms per position per engine")

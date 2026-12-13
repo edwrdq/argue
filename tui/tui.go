@@ -56,6 +56,20 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.cursor > 0 {
 				m.cursor--
 			}
+		case "n":
+			for i := m.cursor + 1; i < len(m.plies); i++ {
+				if m.flagged(i) {
+					m.cursor = i
+					break
+				}
+			}
+		case "p":
+			for i := m.cursor - 1; i >= 0; i-- {
+				if m.flagged(i) {
+					m.cursor = i
+					break
+				}
+			}
 		}
 	}
 	return m, nil
@@ -66,7 +80,7 @@ func (m model) View() tea.View {
 	board := drawBoard(p.FENAfter, p.Played, !m.white)
 	main := lipgloss.JoinHorizontal(lipgloss.Top, board, "    ", m.votesPanel())
 
-	s := fmt.Sprintf("\n  move %d  (ply %d of %d)   played: %s\n\n%s\n  ← → to step · q to quit\n",
+	s := fmt.Sprintf("\n  move %d  (ply %d of %d)   played: %s\n\n%s\"  ← → step · n/p next/prev mistake · q quit\n",
 		m.cursor/2+1, m.cursor+1, len(m.plies), p.Played, main)
 
 	v := tea.NewView(s)
@@ -81,4 +95,17 @@ func Run(plies []analysis.Ply, rulings []analysis.Ruling, white bool) error {
 	}
 	_, err := tea.NewProgram(model{plies: plies, rulings: byIndex, white: white}).Run()
 	return err
+}
+
+func (m model) flagged(i int) bool {
+	r, ok := m.rulings[i]
+	if !ok {
+		return false
+	}
+	for _, v := range r.Votes {
+		if v.Label != "ok" {
+			return true
+		}
+	}
+	return false
 }

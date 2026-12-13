@@ -4,11 +4,10 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"slices"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/edwrdq/argue/source"
+	"github.com/edwrdq/argue/stats"
 	"github.com/spf13/cobra"
 )
 
@@ -19,13 +18,6 @@ var (
 	statsTimeClass string
 	statsColor     string
 )
-
-type record struct {
-	opening string
-	w, d, l int
-}
-
-func (r record) games() int { return r.w + r.d + r.l }
 
 var statsCmd = &cobra.Command{
 	Use:   "stats <chess.com username>",
@@ -38,57 +30,25 @@ var statsCmd = &cobra.Command{
 			return err
 		}
 
-		byOpening := map[string]*record{}
-		total := 0
-		for _, g := range games {
-			if g.Rules != "chess" {
-				continue
-			}
-			if statsTimeClass != "" && g.TimeClass != statsTimeClass {
-				continue
-			}
-			white := strings.EqualFold(g.White.Username, username)
-			if statsColor == "white" && !white || statsColor == "black" && white {
-				continue
-			}
-
-			name := g.Family()
-			if statsFull {
-				name = g.Opening()
-			}
-			r, ok := byOpening[name]
-			if !ok {
-				r = &record{opening: name}
-				byOpening[name] = r
-			}
-			switch g.Outcome(username) {
-			case "W":
-				r.w++
-			case "D":
-				r.d++
-			default:
-				r.l++
-			}
-			total++
-		}
-		if total == 0 {
+		rows := stats.Tally(games, username, stats.Filter{
+			TimeClass: statsTimeClass,
+			Color:     statsColor,
+			Full:      statsFull,
+		})
+		if len(rows) == 0 {
 			return fmt.Errorf("no games matched those filters")
 		}
-
-		var rows []record
-		for _, r := range byOpening {
-			rows = append(rows, *r)
+		total := 0
+		for _, r := range rows {
+			total += r.Games()
 		}
-		slices.SortFunc(rows, func(a, b record) int {
-			return b.games() - a.games()
-		})
 
 		w := tabwriter.NewWriter(os.Stdout, 0, 0, 3, ' ', 0)
 		fmt.Fprintf(w, "\n%d games across %d openings\n\n", total, len(rows))
 		fmt.Fprintln(w, "OPENING\tGAMES\tW\tD\tL\tWIN%")
 		for _, r := range rows {
 			fmt.Fprintf(w, "%s\t%d\t%d\t%d\t%d\t%d%%\n",
-				r.opening, r.games(), r.w, r.d, r.l, r.w*100/r.games())
+				r.Opening, r.Games(), r.W, r.D, r.L, r.W*100/r.Games())
 		}
 		return w.Flush()
 	},

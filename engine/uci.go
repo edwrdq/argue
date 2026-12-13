@@ -18,7 +18,7 @@ type UCIEngine struct {
 	stdout *bufio.Scanner
 }
 
-func NewUCI(path string) (*UCIEngine, error) {
+func NewUCI(name, path string) (*UCIEngine, error) {
 	cmd := exec.Command(path)
 	cmd.Stderr = os.Stderr
 	stdin, err := cmd.StdinPipe()
@@ -33,7 +33,7 @@ func NewUCI(path string) (*UCIEngine, error) {
 		return nil, fmt.Errorf("engine: starting %s: %w", path, err)
 	}
 
-	e := &UCIEngine{name: path, cmd: cmd, stdin: stdin, stdout: bufio.NewScanner(stdoutPipe)}
+	e := &UCIEngine{name: name, cmd: cmd, stdin: stdin, stdout: bufio.NewScanner(stdoutPipe)}
 
 	e.send("uci")
 	if _, err := e.readUntil("uciok"); err != nil {
@@ -117,4 +117,11 @@ func (e *UCIEngine) Close() error {
 	e.send("quit")
 	e.stdin.Close()
 	return e.cmd.Wait()
+}
+
+func (e *UCIEngine) SetOption(name, value string) error {
+	e.send(fmt.Sprintf("setoption name %s value %s", name, value))
+	e.send("isready")
+	_, err := e.readUntil("readyok")
+	return err
 }

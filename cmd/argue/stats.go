@@ -8,10 +8,12 @@ import (
 
 	"github.com/edwrdq/argue/source"
 	"github.com/edwrdq/argue/stats"
+	"github.com/edwrdq/argue/tui"
 	"github.com/spf13/cobra"
 )
 
 var statsFull bool
+var statsTUI bool
 
 var (
 	statsMonths    int
@@ -39,6 +41,9 @@ var statsCmd = &cobra.Command{
 			return fmt.Errorf("no games matched those filters")
 		}
 		total := 0
+		if statsTUI {
+			return tui.RunStats(rows, total)
+		}
 		for _, r := range rows {
 			total += r.Games()
 		}
@@ -59,5 +64,6 @@ func init() {
 	statsCmd.Flags().StringVar(&statsTimeClass, "time-class", "", "only rapid, blitz, bullet, or daily")
 	statsCmd.Flags().StringVar(&statsColor, "color", "", "only games as white or black")
 	statsCmd.Flags().BoolVar(&statsFull, "full", false, "show every variation instead of grouping by family")
+	statsCmd.Flags().BoolVar(&statsTUI, "tui", false, "browse your openings interactively")
 	rootCmd.AddCommand(statsCmd)
 }

@@ -82,6 +82,30 @@ var rootCmd = &cobra.Command{
 			}
 		}
 
+		unanimousBlunders := 0
+		perEngine := map[string]int{}
+
+		for _, r := range rulings {
+			allBlunder := true
+			for _, v := range r.Votes {
+				perEngine[v.Engine] += v.Loss
+				if v.Label != "blunder" {
+					allBlunder = false
+				}
+			}
+			if allBlunder {
+				unanimousBlunders++
+			}
+		}
+
+		fmt.Printf("\n── the council's ruling ──\n")
+		fmt.Printf("your moves reviewed: %d\n", len(rulings))
+		fmt.Printf("unanimous blunders:  %d\n", unanimousBlunders)
+		for _, e := range engines {
+			avg := perEngine[e.Name()] / len(rulings)
+			fmt.Printf("%-10s avg loss: %d cp/move\n", e.Name(), avg)
+		}
+
 		return nil
 	},
 }

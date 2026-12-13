@@ -2,10 +2,36 @@ package tui
 
 import (
 	"fmt"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
 	"github.com/edwrdq/argue/analysis"
 )
+
+var labelColors = map[string]lipgloss.Style{
+	"blunder":    lipgloss.NewStyle().Foreground(lipgloss.Color("9")).Bold(true),
+	"mistake":    lipgloss.NewStyle().Foreground(lipgloss.Color("208")),
+	"inaccuracy": lipgloss.NewStyle().Foreground(lipgloss.Color("11")),
+	"ok":         lipgloss.NewStyle().Foreground(lipgloss.Color("8")),
+}
+
+func (m model) votesPanel() string {
+	r, ok := m.rulings[m.cursor]
+	if !ok {
+		return "  opponent's move\n  (the council only judges you)"
+	}
+
+	var b strings.Builder
+	fmt.Fprintf(&b, "  the council says:\n\n")
+	for _, v := range r.Votes {
+		label := labelColors[v.Label].Render(v.Label)
+		fmt.Fprintf(&b, "  %-10s %-6s −%-5d %s\n", v.Engine, v.Best, v.Loss, label)
+	}
+	fmt.Fprintf(&b, "\n  %d/%d agreed with you", r.Agree, len(r.Votes))
+	return b.String()
+}
 
 type model struct {
 	plies   []analysis.Ply
@@ -38,9 +64,10 @@ func (m model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m model) View() tea.View {
 	p := m.plies[m.cursor]
 	board := drawBoard(p.FENAfter, p.Played, !m.white)
+	main := lipgloss.JoinHorizontal(lipgloss.Top, board, "    ", m.votesPanel())
 
 	s := fmt.Sprintf("\n  move %d  (ply %d of %d)   played: %s\n\n%s\n  ← → to step · q to quit\n",
-		m.cursor/2+1, m.cursor+1, len(m.plies), p.Played, board)
+		m.cursor/2+1, m.cursor+1, len(m.plies), p.Played, main)
 
 	v := tea.NewView(s)
 	v.AltScreen = true

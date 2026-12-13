@@ -11,12 +11,15 @@ var glyphs = map[rune]string{
 	'p': "♟\uFE0E",
 }
 
+var whiteGlyphs = map[rune]string{
+	'k': "♔", 'q': "♕", 'r': "♖", 'b': "♗", 'n': "♘", 'p': "♙",
+}
+
 var (
 	lightSq = lipgloss.Color("#f0d9b5")
 	darkSq  = lipgloss.Color("#b58863")
 	lightHi = lipgloss.Color("#cdd26a")
 	darkHi  = lipgloss.Color("#aaa23a")
-	whiteFg = lipgloss.Color("#ffffff")
 	blackFg = lipgloss.Color("#000000")
 )
 
@@ -74,12 +77,12 @@ func drawBoard(fen, played string, flip bool) string {
 			text := "   "
 			if piece != 0 {
 				lower := []rune(strings.ToLower(string(piece)))[0]
-				fg := blackFg
+				glyph := glyphs[lower]
 				if piece >= 'A' && piece <= 'Z' {
-					fg = whiteFg
+					glyph = whiteGlyphs[lower]
 				}
-				style = style.Foreground(fg).Bold(true)
-				text = " " + glyphs[lower] + " "
+				style = style.Foreground(blackFg).Bold(true)
+				text = " " + glyph + " "
 			}
 			b.WriteString(style.Render(text))
 		}

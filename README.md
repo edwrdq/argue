@@ -155,3 +155,7 @@ all engines run at the same time in goroutines, so a council of three takes abou
 ## why
 
 built for Hack Club voyage, my second Go project. i am SICK of looking for free game analysis stuff and its all vibecoded anyways, and im not paying for chess.com thingy
+
+## ai usage 
+
+used claude for quick questions and some formatting symbols

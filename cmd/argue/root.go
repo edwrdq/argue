@@ -6,11 +6,23 @@ import (
 	"os"
 	"strings"
 
+	"charm.land/lipgloss/v2"
 	"github.com/edwrdq/argue/analysis"
 	"github.com/edwrdq/argue/engine"
 	"github.com/edwrdq/argue/source"
 	"github.com/spf13/cobra"
 )
+
+var labelStyles = map[string]lipgloss.Style{
+	"blunder":    lipgloss.NewStyle().Foreground(lipgloss.Color("9")).Bold(true),
+	"mistake":    lipgloss.NewStyle().Foreground(lipgloss.Color("208")),
+	"inaccuracy": lipgloss.NewStyle().Foreground(lipgloss.Color("11")),
+	"ok":         lipgloss.NewStyle().Foreground(lipgloss.Color("8")),
+}
+
+func colorLabel(label string) string {
+	return labelStyles[label].Render(label)
+}
 
 var (
 	flagEngines []string
@@ -78,7 +90,7 @@ var rootCmd = &cobra.Command{
 			fmt.Printf("\nmove %d: you played %s — council wanted %s (%d/%d agreed with you)\n",
 				r.Index/2+1, r.Played, r.Consensus, r.Agree, len(r.Votes))
 			for _, v := range r.Votes {
-				fmt.Printf("   %-10s %-6s −%-5d %s\n", v.Engine, v.Best, v.Loss, v.Label)
+				lipgloss.Printf("   %-10s %-6s −%-5d %s\n", v.Engine, v.Best, v.Loss, colorLabel(v.Label))
 			}
 		}
 
@@ -100,7 +112,7 @@ var rootCmd = &cobra.Command{
 
 		fmt.Printf("\n── the council's ruling ──\n")
 		fmt.Printf("your moves reviewed: %d\n", len(rulings))
-		fmt.Printf("unanimous blunders:  %d\n", unanimousBlunders)
+		lipgloss.Printf("unanimous blunders:  %s\n", labelStyles["blunder"].Render(fmt.Sprint(unanimousBlunders)))
 		for _, e := range engines {
 			avg := perEngine[e.Name()] / len(rulings)
 			fmt.Printf("%-10s avg loss: %d cp/move\n", e.Name(), avg)
